@@ -7,6 +7,13 @@ namespace App\App {
     }
 }
 
+namespace App\Service {
+    function setcookie(string $name, string $value)
+    {
+        echo "$name: $value";
+    }
+}
+
 namespace Tests\Controller {
 
     use App\Repository\UserRepository;
@@ -15,21 +22,26 @@ namespace Tests\Controller {
     use App\Config\Database;
     use App\Model\UserRegisterRequest;
     use App\Controller\UserController;
+    use App\Domain\Session;
     use App\Domain\User;
     use App\Exception\ValidationException;
+    use App\Repository\SessionRepository;
 
     class UserControllerTest extends TestCase
     {
         private UserController $userController;
         private UserRepository $userRepository;
         private UserServices $userServices;
+        private SessionRepository $sessionRepository;
 
         protected function setUp(): void
         {
             $this->userRepository = new UserRepository(Database::getConnection());
+            $this->sessionRepository = new SessionRepository(Database::getConnection());
             $this->userServices = new UserServices($this->userRepository);
             $this->userController = new UserController();
 
+            $this->sessionRepository->deleteAll();
             $this->userRepository->deleteAll();
             putenv('mode=test');
         }
@@ -99,6 +111,7 @@ namespace Tests\Controller {
             $_POST['password'] = 'password';
             $this->userController->postLogin();
             $this->expectOutputRegex('[/]');
+            $this->expectOutputRegex("[X-PZN-SESSION: ]");
         }
 
         public function testLoginValidationError()
@@ -137,6 +150,25 @@ namespace Tests\Controller {
             $this->expectOutputRegex('[id]');
             $this->expectOutputRegex('[password]');
             $this->expectOutputRegex('[Id or Password is Wrong]');
+        }
+
+        public function testLogout()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            $this->userController->logout();
+
+            $this->expectOutputRegex('[/]');
+            $this->expectOutputRegex("[X-PZN-SESSION: ]");
         }
     }
 }

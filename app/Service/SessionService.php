@@ -33,14 +33,14 @@ class SessionService
 
     public function destroy()
     {
-        $sessionId = $_COOKIE[self::$COOKIE_NAME ?? ''];
+        $sessionId = $_COOKIE[self::$COOKIE_NAME] ?? '';
         $this->sessionRepository->deleteById($sessionId);
         setcookie(self::$COOKIE_NAME, '', 1, '/');
     }
 
     public function current(): ?User
     {
-        $sessionId = $_COOKIE[self::$COOKIE_NAME ?? ''];
+        $sessionId = $_COOKIE[self::$COOKIE_NAME] ?? '';
         $session = $this->sessionRepository->findById($sessionId);
         if ($session == null) return null;
 
