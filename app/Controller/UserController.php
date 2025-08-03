@@ -9,16 +9,21 @@ use App\Config\Database;
 use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
 use App\Model\UserRegisterRequest;
+use App\Repository\SessionRepository;
+use App\Service\SessionService;
 
 class UserController
 {
     private UserServices $userServices;
+    private SessionService $sessionService;
 
     public function __construct()
     {
         $connection = Database::getConnection();
         $userRepository = new UserRepository($connection);
         $this->userServices = new UserServices($userRepository);
+        $sessionRepository = new SessionRepository($connection);
+        $this->sessionService = new SessionService($sessionRepository, $userRepository);
     }
 
     public function register()
@@ -60,7 +65,8 @@ class UserController
         $request->password = $_POST['password'];
 
         try {
-            $this->userServices->login($request);
+            $response =  $this->userServices->login($request);
+            $this->sessionService->create($response->user->id);
             View::redirect('/');
         } catch (ValidationException $exception) {
             View::render('User/login', [
