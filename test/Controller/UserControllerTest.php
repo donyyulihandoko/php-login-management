@@ -87,5 +87,56 @@ namespace Tests\Controller {
             $this->expectOutputRegex('[Halaman Register]');
             $this->expectOutputRegex('[User Already Exist]');
         }
+        public function testLoginSuccess()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            $_POST['id'] = 'user1';
+            $_POST['password'] = 'password';
+            $this->userController->postLogin();
+            $this->expectOutputRegex('[/]');
+        }
+
+        public function testLoginValidationError()
+        {
+            $_POST['id'] = '';
+            $_POST['password'] = '';
+            $this->userController->postLogin();
+            $this->expectOutputRegex('[Halaman Login]');
+            $this->expectOutputRegex('[id]');
+            $this->expectOutputRegex('[password]');
+            $this->expectOutputRegex('[id, Password cannot blank]');
+        }
+
+        public function testLoginWrongPassword()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            $_POST['id'] = 'user1';
+            $_POST['password'] = 'salah';
+            $this->userController->postLogin();
+            $this->expectOutputRegex('[Halaman Login]');
+            $this->expectOutputRegex('[id]');
+            $this->expectOutputRegex('[password]');
+            $this->expectOutputRegex('[Id or Password is Wrong]');
+        }
+        public function testLoginUserNotFound()
+        {
+            $_POST['id'] = 'notfound';
+            $_POST['password'] = 'notfound';
+            $this->userController->postLogin();
+            $this->expectOutputRegex('[Halaman Login]');
+            $this->expectOutputRegex('[id]');
+            $this->expectOutputRegex('[password]');
+            $this->expectOutputRegex('[Id or Password is Wrong]');
+        }
     }
 }

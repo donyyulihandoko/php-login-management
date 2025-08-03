@@ -8,6 +8,8 @@ use App\Model\UserRegisterRequest;
 use App\Model\UserRegisterResponse;
 use App\Repository\UserRepository;
 use App\Domain\User;
+use App\Model\UserLoginRequest;
+use App\Model\UserLoginResponse;
 use Exception;
 use PDO;
 
@@ -53,6 +55,37 @@ class UserServices
             trim($request->id == "") || trim($request->name == "" || trim($request->password == ""))
         ) {
             throw new ValidationException('id, name, password cannot blank');
+        }
+    }
+
+    public function login(UserLoginRequest $request): UserLoginResponse
+    {
+        // validasi id and password is null
+        $this->validateLoginRequest($request);
+
+        // validasi id user
+        $user = $this->userRepository->findById($request->id);
+        if ($user === null) {
+            throw new ValidationException("Id or Password is Wrong");
+        }
+
+        // validasi password user
+        if (password_verify($request->password, $user->password)) {
+            $response = new UserLoginResponse();
+            $response->user = $user;
+            return $response;
+        } else {
+            throw new ValidationException("Id or Password is Wrong");
+        }
+    }
+
+    public function validateLoginRequest(UserLoginRequest $request)
+    {
+        if (
+            $request->id === null || $request->password === null  ||
+            trim($request->id == "") || trim($request->password == "")
+        ) {
+            throw new ValidationException('id, Password cannot blank');
         }
     }
 }

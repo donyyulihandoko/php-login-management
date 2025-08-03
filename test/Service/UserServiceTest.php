@@ -10,6 +10,8 @@ use App\Domain\User;
 use App\Model\UserRegisterRequest;
 use App\Model\UserRegisterResponse;
 use App\Exception\ValidationException;
+use App\Model\UserLoginRequest;
+use Exception;
 
 class UserServiceTest extends TestCase
 {
@@ -67,5 +69,51 @@ class UserServiceTest extends TestCase
         $request->name = 'user_1';
         $request->password = 'password';
         $this->userServices->register($request);
+    }
+
+    public function testLoginNotFound()
+    {
+        $this->expectException(ValidationException::class);
+        $request = new UserLoginRequest();
+        $request->id = 'notfound';
+        $request->password = 'notfound';
+
+        $this->userServices->login($request);
+    }
+
+    public function testLoginWrongPassword()
+    {
+        // set data user
+        $user = new User();
+        $user->id = 'user_1';
+        $user->name = 'user_1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        $this->expectException(ValidationException::class);
+        $request = new UserLoginRequest();
+        $request->id = "user_1";
+        $request->password = "salah";;
+
+        $this->userServices->login($request);
+    }
+
+    public function testLoginSuccess()
+    {
+        // set data user
+        $user = new User();
+        $user->id = 'user_1';
+        $user->name = 'user_1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        // $this->expectException(ValidationException::class);
+        $request = new UserLoginRequest();
+        $request->id = "user_1";
+        $request->password = "password";
+        $response = $this->userServices->login($request);
+
+        $this->assertEquals($request->id, $response->user->id);
+        $this->assertTrue(password_verify($request->password, $response->user->password));
     }
 }
