@@ -10,6 +10,8 @@ use App\Repository\UserRepository;
 use App\Domain\User;
 use App\Model\UserLoginRequest;
 use App\Model\UserLoginResponse;
+use App\Model\UserUpdateProfileRequest;
+use App\Model\UserUpdateProfileResponse;
 use Exception;
 use PDO;
 
@@ -84,6 +86,43 @@ class UserServices
         if (
             $request->id === null || $request->password === null  ||
             trim($request->id == "") || trim($request->password == "")
+        ) {
+            throw new ValidationException('id, Password cannot blank');
+        }
+    }
+
+    public function updateProfile(UserUpdateProfileRequest $request): UserUpdateProfileResponse
+    {
+        $user = $this->validateUpdateProfileRequest($request);
+        try {
+            Database::beginTransaction();
+
+            $user = $this->userRepository->findById($request->id);
+            if ($user ==  null) {
+                throw new ValidationException("User is not found");
+            }
+
+
+            $user->name = $request->name;
+            $this->userRepository->update($user);
+            Database::commitTransaction();
+
+            $response = new UserUpdateProfileResponse;
+            $response->user = $user;
+            return $response;
+        } catch (ValidationException $exception) {
+            Database::rollbackTransaction();
+            throw $exception;
+        }
+    }
+
+
+
+    public function validateUpdateProfileRequest(UserUpdateProfileRequest $request)
+    {
+        if (
+            $request->id === null || $request->name === null  ||
+            trim($request->id == "") || trim($request->name == "")
         ) {
             throw new ValidationException('id, Password cannot blank');
         }

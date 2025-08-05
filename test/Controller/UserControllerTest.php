@@ -17,6 +17,7 @@ namespace App\Service {
 namespace Tests\Controller {
 
     use App\Repository\UserRepository;
+    use App\Service\SessionService;
     use App\Service\UserServices;
     use PHPUnit\Framework\TestCase;
     use App\Config\Database;
@@ -25,6 +26,7 @@ namespace Tests\Controller {
     use App\Domain\Session;
     use App\Domain\User;
     use App\Exception\ValidationException;
+    use App\Model\UserUpdateProfileRequest;
     use App\Repository\SessionRepository;
 
     class UserControllerTest extends TestCase
@@ -169,6 +171,86 @@ namespace Tests\Controller {
 
             $this->expectOutputRegex('[/]');
             $this->expectOutputRegex("[X-PZN-SESSION: ]");
+        }
+
+        public function testUpdatePasswordSuccess()
+        {
+            // set user
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+            $this->userController->updateProfile();
+
+            $this->expectOutputRegex('[Profile]');
+            $this->expectOutputRegex("[Id]");
+            $this->expectOutputRegex("[user1]");
+            $this->expectOutputRegex("[Name]");
+            $this->expectOutputRegex("[user1]");
+        }
+
+        public function testPostUpdatePasswordSuccess()
+        {
+            // set user
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+            $_POST['name'] = "update";
+            $this->userController->postUpdateProfile();
+
+            $this->expectOutputRegex('[/]');
+
+            $result = $this->userRepository->findById('user1');
+            $this->assertEquals("update", $result->name);
+        }
+
+        public function testPostUpdatePasswordValidationError()
+        {
+            // set user
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+            $_POST['name'] = "";
+            $this->userController->postUpdateProfile();
+
+            $this->expectOutputRegex('[/]');
+            $this->expectOutputRegex("[Profile]");
+            $this->expectOutputRegex("[Id]");
+            $this->expectOutputRegex("[eko]");
+            $this->expectOutputRegex("[Name]");
+            $this->expectOutputRegex("[id, Password cannot blank]");
         }
     }
 }

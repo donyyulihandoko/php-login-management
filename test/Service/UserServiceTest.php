@@ -11,6 +11,7 @@ use App\Model\UserRegisterRequest;
 use App\Model\UserRegisterResponse;
 use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
+use App\Model\UserUpdateProfileRequest;
 use Exception;
 
 class UserServiceTest extends TestCase
@@ -115,5 +116,47 @@ class UserServiceTest extends TestCase
 
         $this->assertEquals($request->id, $response->user->id);
         $this->assertTrue(password_verify($request->password, $response->user->password));
+    }
+
+    public function testUpdateSucces()
+    {
+        $user = new User();
+        $user->id = 'user1';
+        $user->name = 'user1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        $request = new UserUpdateProfileRequest();
+        $request->id = 'user1';
+        $request->name = 'user1 Update';
+        $this->userServices->updateProfile($request);
+
+        $result = $this->userRepository->findById($user->id);
+
+        $this->assertEquals($request->name, $result->name);
+    }
+
+    public function testUpdateValidationError()
+    {
+        $user = new User();
+        $user->id = 'user1';
+        $user->name = 'user1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        $this->expectException(ValidationException::class);
+        $request = new UserUpdateProfileRequest();
+        $request->id = '';
+        $request->name = '';
+        $this->userServices->updateProfile($request);
+    }
+
+    public function testUpdateNotFound()
+    {
+        $this->expectException(ValidationException::class);
+        $request = new UserUpdateProfileRequest();
+        $request->id = 'user1';
+        $request->name = 'p';
+        $this->userServices->updateProfile($request);
     }
 }

@@ -9,6 +9,7 @@ use App\Config\Database;
 use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
 use App\Model\UserRegisterRequest;
+use App\Model\UserUpdateProfileRequest;
 use App\Repository\SessionRepository;
 use App\Service\SessionService;
 
@@ -80,5 +81,39 @@ class UserController
     {
         $this->sessionService->destroy();
         View::redirect('/');
+    }
+
+    public function updateProfile()
+    {
+        $session = $this->sessionService->current();
+        View::render('User/profile', [
+            'title' => 'Halaman Update Profile',
+            'user' => [
+                'id' => $session->id,
+                'name' => $session->name
+            ]
+        ]);
+    }
+
+    public function postUpdateProfile()
+    {
+        $session = $this->sessionService->current();
+        $request = new UserUpdateProfileRequest();
+        $request->id = $session->id;
+        $request->name = $_POST['name'];
+
+        try {
+            $this->userServices->updateProfile($request);
+            View::redirect('/');
+        } catch (ValidationException $exception) {
+            View::render('User/profile', [
+                'title' => 'Halaman Update Profile',
+                'user' => [
+                    'id' => $session->id,
+                    'name' => $_POST['name']
+                ],
+                'error' => $exception->getMessage()
+            ]);
+        }
     }
 }
