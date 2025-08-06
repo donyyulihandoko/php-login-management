@@ -127,4 +127,8 @@ class UserServices
             throw new ValidationException('id, Password cannot blank');
         }
     }
+
+    public function updatePassword() {}
+
+    public function validateUpdatePassword() {}
 }
