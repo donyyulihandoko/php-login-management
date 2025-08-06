@@ -144,7 +144,9 @@ class UserServices
             if ($user == null) throw new ValidationException('User is not found');
 
             // validasi oldPassword equal newPassword
-            if (!password_verify($request->oldPassword, $request->newPassword)) throw new ValidationException('Old Password is Wrong');
+            if (!password_verify($request->oldPassword, $user->password)) throw new ValidationException('Old Password is Wrong');
+
+
 
             // inject ke database
             $user->password = password_hash($request->newPassword, PASSWORD_BCRYPT);

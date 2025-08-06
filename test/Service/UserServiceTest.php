@@ -13,18 +13,26 @@ use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
 use App\Model\UserUpdatePasswordRequest;
 use App\Model\UserUpdateProfileRequest;
+use App\Repository\SessionRepository;
+use App\Service\SessionService;
 use Exception;
 
 class UserServiceTest extends TestCase
 {
     private UserRepository $userRepository;
     private UserServices $userServices;
+    private SessionRepository $sessionRepository;
+    private SessionService $sessionService;
 
     protected function setUp(): void
     {
         $this->userRepository = new UserRepository(Database::getConnection());
         $this->userServices = new UserServices($this->userRepository);
-        // $this->userRepository->deleteAll();
+        $this->sessionRepository = new SessionRepository(Database::getConnection());
+        $this->sessionService = new SessionService($this->sessionRepository, $this->userRepository);
+
+        $this->sessionRepository->deleteAll();
+        $this->userRepository->deleteAll();
     }
 
     public function testRegisterSuccess()
@@ -172,7 +180,7 @@ class UserServiceTest extends TestCase
         $request = new UserUpdatePasswordRequest();
         $request->id = 'user1';
         $request->oldPassword = 'password';
-        $request->newPassword = 'passwordUpdate';
+        $request->newPassword = 'eko';
         $this->userServices->updatePassword($request);
 
         $result = $this->userRepository->findById($user->id);
@@ -180,9 +188,45 @@ class UserServiceTest extends TestCase
         $this->assertTrue(password_verify($request->newPassword, $result->password));
     }
 
-    // public function testUpdatePasswordValidationError() {}
+    public function testUpdatePasswordValidationError()
+    {
+        $user = new User();
+        $user->id = 'user1';
+        $user->name = 'user1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
 
-    // public function testUpdatePasswordWrongOldPassword() {}
+        $this->expectException(ValidationException::class);
+        $request = new UserUpdatePasswordRequest();
+        $request->id = 'user1';
+        $request->oldPassword = '';
+        $request->newPassword = '';
+        $this->userServices->updatePassword($request);
+    }
 
-    // public function testUpdatePasswordNotFound() {}
+    public function testUpdatePasswordWrongOldPassword()
+    {
+        $user = new User();
+        $user->id = 'user1';
+        $user->name = 'user1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        $this->expectException(ValidationException::class);
+        $request = new UserUpdatePasswordRequest();
+        $request->id = 'user1';
+        $request->oldPassword = 'salah';
+        $request->newPassword = 'update';
+        $this->userServices->updatePassword($request);
+    }
+
+    public function testUpdatePasswordNotFound()
+    {
+        $this->expectException(ValidationException::class);
+        $request = new UserUpdatePasswordRequest();
+        $request->id = 'notfound';
+        $request->oldPassword = 'password';
+        $request->newPassword = 'update';
+        $this->userServices->updatePassword($request);
+    }
 }

@@ -9,6 +9,7 @@ use App\Config\Database;
 use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
 use App\Model\UserRegisterRequest;
+use App\Model\UserUpdatePasswordRequest;
 use App\Model\UserUpdateProfileRequest;
 use App\Repository\SessionRepository;
 use App\Service\SessionService;
@@ -112,6 +113,36 @@ class UserController
                     'id' => $session->id,
                     'name' => $_POST['name']
                 ],
+                'error' => $exception->getMessage()
+            ]);
+        }
+    }
+
+    public function updatePassword()
+    {
+        $user = $this->sessionService->current();
+        View::render('User/password', [
+            'title' => "Halaman Update Password",
+            'id' => $user->id
+        ]);
+    }
+
+    public function postUpdatePassword()
+    {
+        $user = $this->sessionService->current();
+        $request = new UserUpdatePasswordRequest();
+        $request->id = $user->id;
+        $request->oldPassword = $_POST['oldPassword'];
+        $request->newPassword = $_POST['newPassword'];
+
+        try {
+            $this->userServices->updatePassword($request);
+            View::redirect('/');
+        } catch (ValidationException $exception) {
+            $user = $this->sessionService->current();
+            View::render('User/password', [
+                'title' => "Halaman Update Password",
+                'id' => $user->id,
                 'error' => $exception->getMessage()
             ]);
         }

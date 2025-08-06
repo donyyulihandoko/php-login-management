@@ -173,7 +173,7 @@ namespace Tests\Controller {
             $this->expectOutputRegex("[X-PZN-SESSION: ]");
         }
 
-        public function testUpdatePasswordSuccess()
+        public function testUpdateProfileSuccess()
         {
             // set user
             $user = new User();
@@ -199,7 +199,7 @@ namespace Tests\Controller {
             $this->expectOutputRegex("[user1]");
         }
 
-        public function testPostUpdatePasswordSuccess()
+        public function testPostUpdateProfileSuccess()
         {
             // set user
             $user = new User();
@@ -225,7 +225,7 @@ namespace Tests\Controller {
             $this->assertEquals("update", $result->name);
         }
 
-        public function testPostUpdatePasswordValidationError()
+        public function testPostUpdateProfileValidationError()
         {
             // set user
             $user = new User();
@@ -251,6 +251,118 @@ namespace Tests\Controller {
             $this->expectOutputRegex("[eko]");
             $this->expectOutputRegex("[Name]");
             $this->expectOutputRegex("[id, Password cannot blank]");
+        }
+
+        public function testUpdatePassword()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+
+            $this->userController->updatePassword();
+            $this->expectOutputRegex('[Password]');
+            $this->expectOutputRegex("[Id]");
+            $this->expectOutputRegex("[user1]");
+            $this->expectOutputRegex("[Name]");
+            $this->expectOutputRegex("[user1]");
+        }
+
+        public function testPostUpdatePasswordSuccess()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+
+            // set UpdatePassword
+            $_POST['oldPassword'] = 'password';
+            $_POST['newPassword'] = 'budi';
+            $this->userController->postUpdatePassword();
+
+            $this->expectOutputRegex('[/]');
+
+            $result = $this->userRepository->findById($user->id);
+            // $this->markTestIncomplete("Masih Ada Error");
+            self::assertTrue(password_verify("budi", $result->password));
+        }
+
+        public function testUpdatePasswordValidationError()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+
+            // $this->expectException(ValidationException::class);
+
+            $_POST['oldPassword'] = '';
+            $_POST['newPassword'] = '';
+            $this->userController->postUpdatePassword();
+
+            $this->expectOutputRegex("[Password]");
+            $this->expectOutputRegex("[Id]");
+            $this->expectOutputRegex("[eko]");
+            $this->expectOutputRegex("[Password cannot blank]");
+        }
+
+        public function testUpdatePasswordWrongOldPassword()
+        {
+            $user = new User();
+            $user->id = 'user1';
+            $user->name = 'user1';
+            $user->password = password_hash('password', PASSWORD_BCRYPT);
+            $this->userRepository->save($user);
+
+            // set session
+            $session = new Session();
+            $session->id = uniqid();
+            $session->userId = $user->id;
+            $this->sessionRepository->save($session);
+
+            // set login
+            $_COOKIE[SessionService::$COOKIE_NAME] = $session->id;
+
+            // $this->expectException(ValidationException::class);
+
+            $_POST['oldPassword'] = 'salah';
+            $_POST['newPassword'] = 'passwordBaru';
+            $this->userController->postUpdatePassword();
+
+            $this->expectOutputRegex("[Password]");
+            $this->expectOutputRegex("[Id]");
+            $this->expectOutputRegex("[eko]");
+            $this->expectOutputRegex("[Old Password is Wrong]");
         }
     }
 }
