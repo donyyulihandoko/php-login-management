@@ -1,20 +1,8 @@
 <?php
 
-namespace App\App {
-    function header(string $value)
-    {
-        echo $value;
-    }
-}
-
-namespace App\Service {
-    function setcookie(string $name, string $value)
-    {
-        echo "$name: $value";
-    }
-}
-
 namespace Tests\Controller {
+
+    require_once __DIR__ . "/../Helper/helper.php";
 
     use App\Repository\UserRepository;
     use App\Service\SessionService;

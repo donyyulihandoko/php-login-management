@@ -1,13 +1,9 @@
 <?php
 
-namespace App\App {
-    function header(string $value)
-    {
-        echo $value;
-    }
-}
 
 namespace Test\Middleware {
+
+    require_once __DIR__ . "/../Helper/helper.php";
 
     use App\Config\Database;
     use App\Domain\Session;
