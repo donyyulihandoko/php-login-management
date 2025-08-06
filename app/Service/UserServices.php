@@ -10,6 +10,8 @@ use App\Repository\UserRepository;
 use App\Domain\User;
 use App\Model\UserLoginRequest;
 use App\Model\UserLoginResponse;
+use App\Model\UserUpdatePasswordRequest;
+use App\Model\UserUpdatePasswordResponse;
 use App\Model\UserUpdateProfileRequest;
 use App\Model\UserUpdateProfileResponse;
 use Exception;
@@ -128,7 +130,45 @@ class UserServices
         }
     }
 
-    public function updatePassword() {}
+    public function updatePassword(UserUpdatePasswordRequest $request): UserUpdatePasswordResponse
+    {
+        // validasi password
+        $this->validateUserUpdatePassword($request);
 
-    public function validateUpdatePassword() {}
+        try {
+            // database transaction
+            Database::beginTransaction();
+
+            // validasi user not found
+            $user = $this->userRepository->findById($request->id);
+            if ($user == null) throw new ValidationException('User is not found');
+
+            // validasi oldPassword equal newPassword
+            if (!password_verify($request->oldPassword, $request->newPassword)) throw new ValidationException('Old Password is Wrong');
+
+            // inject ke database
+            $user->password = password_hash($request->newPassword, PASSWORD_BCRYPT);
+            $this->userRepository->update($user);
+
+            // database commit
+            Database::commitTransaction();
+
+            $response = new UserUpdatePasswordResponse();
+            $response->user = $user;
+            return $response;
+        } catch (ValidationException $exception) {
+            Database::rollbackTransaction();
+            throw $exception;
+        }
+    }
+
+    public function validateUserUpdatePassword(UserUpdatePasswordRequest $request)
+    {
+        if (
+            $request->id === null || $request->oldPassword === null  || $request->newPassword === null ||
+            trim($request->id == "") || trim($request->oldPassword == "") || trim($request->newPassword == "")
+        ) {
+            throw new ValidationException('Password cannot blank');
+        }
+    }
 }

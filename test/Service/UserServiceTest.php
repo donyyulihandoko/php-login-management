@@ -11,6 +11,7 @@ use App\Model\UserRegisterRequest;
 use App\Model\UserRegisterResponse;
 use App\Exception\ValidationException;
 use App\Model\UserLoginRequest;
+use App\Model\UserUpdatePasswordRequest;
 use App\Model\UserUpdateProfileRequest;
 use Exception;
 
@@ -23,7 +24,7 @@ class UserServiceTest extends TestCase
     {
         $this->userRepository = new UserRepository(Database::getConnection());
         $this->userServices = new UserServices($this->userRepository);
-        $this->userRepository->deleteAll();
+        // $this->userRepository->deleteAll();
     }
 
     public function testRegisterSuccess()
@@ -159,4 +160,29 @@ class UserServiceTest extends TestCase
         $request->name = 'p';
         $this->userServices->updateProfile($request);
     }
+
+    public function testUpdatePasswordSuccess()
+    {
+        $user = new User();
+        $user->id = 'user1';
+        $user->name = 'user1';
+        $user->password = password_hash('password', PASSWORD_BCRYPT);
+        $this->userRepository->save($user);
+
+        $request = new UserUpdatePasswordRequest();
+        $request->id = 'user1';
+        $request->oldPassword = 'password';
+        $request->newPassword = 'passwordUpdate';
+        $this->userServices->updatePassword($request);
+
+        $result = $this->userRepository->findById($user->id);
+
+        $this->assertTrue(password_verify($request->newPassword, $result->password));
+    }
+
+    // public function testUpdatePasswordValidationError() {}
+
+    // public function testUpdatePasswordWrongOldPassword() {}
+
+    // public function testUpdatePasswordNotFound() {}
 }
